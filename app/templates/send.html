@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Send Files — {{ app_name }}</title>
+    <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+    <main class="app-shell dashboard-shell">
+        <header class="topbar">
+            <a class="brand" href="/" aria-label="NearDrop home">
+                <span class="brand-mark" aria-hidden="true"><span class="brand-arrow"></span></span>
+                <span>{{ app_name }}</span>
+            </a>
+            <a class="text-link" href="/receive">Receive instead</a>
+        </header>
+
+        <section class="dashboard">
+            <div class="dashboard-heading">
+                <div>
+                    <p class="eyebrow">Sender</p>
+                    <h1>Send files</h1>
+                    <p>Select multiple files or drop them here. Files stay on your devices.</p>
+                </div>
+                <label class="device-field">
+                    <span>Device name</span>
+                    <input id="device-name" maxlength="40" value="" placeholder="This device">
+                </label>
+            </div>
+
+            <div class="drop-zone" id="drop-zone" tabindex="0" role="button"
+                 aria-label="Choose files or drop files here">
+                <input id="file-input" type="file" multiple hidden>
+                <div class="drop-icon" aria-hidden="true">＋</div>
+                <strong>Drop files here</strong>
+                <span>or click to browse</span>
+                <small>Up to 5 GB per file</small>
+            </div>
+
+            <div class="file-toolbar" id="file-toolbar" hidden>
+                <strong id="file-summary"></strong>
+                <button class="button ghost" id="clear-files" type="button">Remove all</button>
+            </div>
+            <div class="file-list" id="file-list" aria-live="polite"></div>
+
+            <div class="dashboard-actions">
+                <button class="button primary-button" id="continue-send" type="button" disabled>
+                    Create sharing session
+                </button>
+            </div>
+            <section class="pairing-panel" id="pairing-panel" hidden>
+                <div>
+                    <p class="eyebrow">Pairing</p>
+                    <h2>Scan this code</h2>
+                    <p id="pairing-status" role="status">Creating session…</p>
+                    <a id="pairing-link" href="#" target="_blank" rel="noopener">Open receiver link</a>
+                </div>
+                <img id="pairing-qr" alt="NearDrop pairing QR code">
+            </section>
+            <section class="transfer-panel" id="transfer-panel" hidden>
+                <p class="eyebrow">Connection</p>
+                <h2 id="connection-status">Waiting for receiver</h2>
+                <div id="transfer-progress" aria-live="polite"></div>
+            </section>
+        </section>
+    </main>
+    <script src="/static/js/files-ui.js" defer></script>
+    <script src="/static/js/neardrop-p2p.js" defer></script>
+</body>
+</html>

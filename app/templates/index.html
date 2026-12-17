@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#07111f">
+    <title>{{ app_name }} — Share Files. Instantly.</title>
+    <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+    <div class="ambient ambient-one" aria-hidden="true"></div>
+    <div class="ambient ambient-two" aria-hidden="true"></div>
+
+    <main class="app-shell">
+        <header class="topbar">
+            <a class="brand" href="/" aria-label="NearDrop home">
+                <span class="brand-mark" aria-hidden="true">
+                    <span class="brand-arrow"></span>
+                </span>
+                <span>{{ app_name }}</span>
+            </a>
+            <span class="environment-badge">{{ environment }}</span>
+        </header>
+
+        <section class="hero" aria-labelledby="hero-title">
+            <div class="hero-copy">
+                <p class="eyebrow">Private peer-to-peer sharing</p>
+                <h1 id="hero-title">Share files.<br><span>Instantly.</span></h1>
+                <p class="subtitle">
+                    Send photos, videos and documents directly between nearby devices—
+                    with no account and no unnecessary upload.
+                </p>
+            </div>
+
+            <div class="action-grid" aria-label="NearDrop actions">
+                <button class="action-card primary" type="button" id="send-button">
+                    <span class="action-icon" aria-hidden="true">↑</span>
+                    <span>
+                        <strong>Send Files</strong>
+                        <small>Choose files to share</small>
+                    </span>
+                    <span class="card-arrow" aria-hidden="true">›</span>
+                </button>
+                <button class="action-card" type="button" id="receive-button">
+                    <span class="action-icon" aria-hidden="true">↓</span>
+                    <span>
+                        <strong>Receive Files</strong>
+                        <small>Pair with a sender</small>
+                    </span>
+                    <span class="card-arrow" aria-hidden="true">›</span>
+                </button>
+            </div>
+
+            <p class="status-line" id="phase-status" role="status">
+                Checking NearDrop service…
+            </p>
+        </section>
+
+        <section class="privacy-card" aria-label="Privacy information">
+            <div class="privacy-icon" aria-hidden="true">✓</div>
+            <div>
+                <h2>Your files stay yours</h2>
+                <p>
+                    Phase 1 is the application foundation. Direct file transfer will be
+                    enabled in later phases; this page does not upload or store files.
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <script src="/static/js/main.js" defer></script>
+</body>
+</html>

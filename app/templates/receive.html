@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Receive Files — {{ app_name }}</title>
+    <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+    <main class="app-shell dashboard-shell">
+        <header class="topbar">
+            <a class="brand" href="/" aria-label="NearDrop home">
+                <span class="brand-mark" aria-hidden="true"><span class="brand-arrow"></span></span>
+                <span>{{ app_name }}</span>
+            </a>
+            <a class="text-link" href="/send">Send instead</a>
+        </header>
+
+        <section class="dashboard">
+            <div class="dashboard-heading">
+                <div>
+                    <p class="eyebrow">Receiver</p>
+                    <h1>Receive files</h1>
+                    <p>Open a sender's pairing link or enter a session code.</p>
+                </div>
+                <label class="device-field">
+                    <span>Device name</span>
+                    <input id="device-name" maxlength="40" value="" placeholder="This device">
+                </label>
+            </div>
+
+            <div class="pair-card">
+                <label for="session-code">Session code</label>
+                <div class="pair-entry">
+                    <input id="session-code" maxlength="64" autocomplete="off"
+                           placeholder="Paste pairing link or code">
+                    <button class="button primary-button" id="join-session" type="button">Join</button>
+                </div>
+                <p class="phase-note">Camera QR scanning is enabled in the pairing phase.</p>
+            </div>
+
+            <section class="incoming" id="incoming" hidden>
+                <p class="eyebrow">Incoming request</p>
+                <h2 id="sender-name">Waiting for sender</h2>
+                <div class="incoming-actions">
+                    <button class="button accept" id="accept-transfer" type="button">Accept</button>
+                    <button class="button reject" id="reject-transfer" type="button">Reject</button>
+                </div>
+            </section>
+            <section class="transfer-panel" id="receiver-transfer-panel" hidden>
+                <p class="eyebrow">Connection</p>
+                <h2 id="receiver-status">Waiting for sender</h2>
+                <div id="receiver-progress" aria-live="polite"></div>
+            </section>
+        </section>
+    </main>
+    <script src="/static/js/files-ui.js" defer></script>
+    <script src="/static/js/neardrop-p2p.js" defer></script>
+</body>
+</html>
