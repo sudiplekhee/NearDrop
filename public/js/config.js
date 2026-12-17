@@ -2,11 +2,18 @@
     "use strict";
 
     const savedBaseUrl = window.localStorage.getItem("neardrop-api-base-url");
+    const isLocalPage =
+        window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1";
+    const staleLocalDefault =
+        isLocalPage &&
+        /^https?:\/\/(localhost|127\.0\.0\.1):8001\/?$/.test(savedBaseUrl || "");
+    const usableSavedBaseUrl = staleLocalDefault ? "" : savedBaseUrl;
     const configuredBaseUrl =
-        savedBaseUrl ||
+        usableSavedBaseUrl ||
         window.NEARDROP_API_BASE_URL ||
-        (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
-            ? "http://127.0.0.1:8001"
+        (isLocalPage
+            ? "http://127.0.0.1:8002"
             : "");
 
     const normalizedBaseUrl = configuredBaseUrl

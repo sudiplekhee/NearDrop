@@ -68,7 +68,7 @@ Start the FastAPI backend and static frontend in separate terminals:
 ```powershell
 Set-Location "C:\Users\SUDIP\OneDrive\Desktop\NearDrop"
 .\.venv\Scripts\Activate.ps1
-python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8001
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8002
 ```
 
 ```powershell
@@ -164,7 +164,7 @@ Open:
 - `http://127.0.0.1:8080/settings.html`
 
 The default static configuration in `public/js/config.js` uses
-`http://127.0.0.1:8001` only for localhost Pages preview. Confirm
+`http://127.0.0.1:8002` only for localhost Pages preview. Confirm
 `CORS_ORIGINS=http://127.0.0.1:8080,http://localhost:8080` on the local backend
 and test `GET /api/status`. HTTPS is required for production WebRTC and many
 browser media/security APIs.
