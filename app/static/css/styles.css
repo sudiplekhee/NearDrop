@@ -518,6 +518,73 @@ h1 span {
     line-height: 1.7;
 }
 
+.scan-trigger {
+    width: 100%;
+    margin-top: 14px;
+}
+
+.qr-scanner-panel {
+    margin-top: 18px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    background: var(--card);
+}
+
+.scanner-heading,
+.scanner-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.scanner-heading h2 {
+    margin: 6px 0 0;
+}
+
+#qr-reader {
+    width: min(100%, 560px);
+    min-height: 180px;
+    margin: 18px auto;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: #03070e;
+}
+
+#qr-reader video {
+    width: 100% !important;
+    border-radius: 18px;
+}
+
+.camera-select {
+    display: grid;
+    gap: 7px;
+    margin-bottom: 12px;
+    color: var(--muted);
+    font-size: 0.78rem;
+}
+
+.camera-select select {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--navy-950);
+    color: var(--text);
+    padding: 11px;
+}
+
+.scanner-status {
+    min-height: 24px;
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+.scanner-status.error {
+    color: #ffaaa9;
+}
+
 @media (max-width: 800px) {
     .app-shell {
         width: min(100% - 28px, 620px);
@@ -567,6 +634,16 @@ h1 span {
     .pairing-panel img {
         width: 100%;
         max-width: 260px;
+    }
+
+    .scanner-heading,
+    .scanner-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    #qr-reader {
+        min-height: 240px;
     }
 }
 

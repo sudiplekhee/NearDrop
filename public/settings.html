@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Settings — NearDrop</title>
+    <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+    <main class="app-shell dashboard-shell">
+        <header class="topbar">
+            <a class="brand" href="/" aria-label="NearDrop home">
+                <span class="brand-mark" aria-hidden="true"><span class="brand-arrow"></span></span>
+                <span>NearDrop</span>
+            </a>
+            <a class="text-link" href="/">Home</a>
+        </header>
+        <section class="dashboard">
+            <p class="eyebrow">Deployment</p>
+            <h1>Settings</h1>
+            <div class="pair-card">
+                <label for="api-base-url">FastAPI backend base URL</label>
+                <p class="phase-note">Example: https://api.example.com (no trailing slash)</p>
+                <div class="pair-entry">
+                    <input id="api-base-url" autocomplete="url" placeholder="https://api.example.com">
+                    <button class="button primary-button" id="save-api-base-url" type="button">Save</button>
+                </div>
+                <p id="settings-status" role="status"></p>
+            </div>
+        </section>
+    </main>
+    <script src="/js/config.js"></script>
+    <script src="/js/settings.js"></script>
+</body>
+</html>

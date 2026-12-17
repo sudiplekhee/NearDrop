@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     turn_urls: str = ""
     turn_rest_secret: str = ""
     turn_username_prefix: str = "neardrop"
+    cors_origins: str = "http://localhost:8080,http://127.0.0.1:8080"
 
     model_config = SettingsConfigDict(
         env_file=".env",

@@ -10,6 +10,8 @@
     let peerConnection = null;
     let dataChannel = null;
     let iceServers = [];
+    let joining = false;
+    let joinedSessionId = null;
 
     async function loadIceServers() {
         const response = await fetch("/api/webrtc-config");
@@ -345,15 +347,27 @@
     });
 
     async function joinFromCode(code) {
+        if (joining || joinedSessionId) return;
         try {
             await loadIceServers();
             let sessionId = code;
             let token = "";
             try {
                 const url = new URL(code, location.origin);
-                sessionId = url.searchParams.get("session") || url.pathname;
+                sessionId = url.searchParams.get("session") || "";
                 token = url.searchParams.get("token") || "";
             } catch (_) {}
+
+            if (!token) {
+                const separator = code.includes("|") ? "|" : code.includes(" ") ? " " : null;
+                if (separator) {
+                    const parts = code.split(separator).map(part => part.trim()).filter(Boolean);
+                    if (parts.length === 2) {
+                        sessionId = parts[0];
+                        token = parts[1];
+                    }
+                }
+            }
 
             if (!token) {
                 const url = new URL(location.href);
@@ -361,6 +375,7 @@
                 token = url.searchParams.get("token") || "";
             }
             if (!sessionId || !token) throw new Error("Pairing link or session code is missing");
+            joining = true;
 
             const receiverName = document.querySelector("#device-name")?.value.trim() || "Receiver";
             const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/join`, {
@@ -370,12 +385,15 @@
             });
             if (!response.ok) throw new Error("Invalid or expired pairing code");
             session = await response.json();
+            joinedSessionId = sessionId;
             roleToken = session.receiver_token;
             document.querySelector("#incoming").hidden = false;
             document.querySelector("#sender-name").textContent = session.sender_name || "Sender";
             signalSocket("receiver", roleToken);
         } catch (error) {
             window.alert(error.message);
+        } finally {
+            joining = false;
         }
     }
 

@@ -33,11 +33,35 @@
                 <label for="session-code">Session code</label>
                 <div class="pair-entry">
                     <input id="session-code" maxlength="64" autocomplete="off"
-                           placeholder="Paste pairing link or code">
+                           placeholder="Paste pairing link or session ID + token">
                     <button class="button primary-button" id="join-session" type="button">Join</button>
                 </div>
-                <p class="phase-note">Camera QR scanning is enabled in the pairing phase.</p>
+                <button class="button primary-button scan-trigger" id="open-qr-scanner" type="button">
+                    Scan QR Code
+                </button>
             </div>
+
+            <section class="qr-scanner-panel" id="qr-scanner-panel" hidden aria-labelledby="qr-scanner-title">
+                <div class="scanner-heading">
+                    <div>
+                        <p class="eyebrow">Camera</p>
+                        <h2 id="qr-scanner-title">Scan sender QR code</h2>
+                    </div>
+                    <button class="button ghost" id="cancel-qr-scanner" type="button">Cancel</button>
+                </div>
+                <div id="qr-reader" aria-label="QR camera preview"></div>
+                <label class="camera-select">
+                    <span>Camera</span>
+                    <select id="camera-select" disabled></select>
+                </label>
+                <p class="scanner-status" id="qr-scanner-status" role="status">
+                    Camera access requires HTTPS or localhost.
+                </p>
+                <div class="scanner-actions">
+                    <button class="button primary-button" id="start-qr-scanner" type="button">Start scanning</button>
+                    <button class="button ghost" id="stop-qr-scanner" type="button" disabled>Stop camera</button>
+                </div>
+            </section>
 
             <section class="incoming" id="incoming" hidden>
                 <p class="eyebrow">Incoming request</p>
@@ -54,7 +78,9 @@
             </section>
         </section>
     </main>
+    <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script src="/static/js/files-ui.js" defer></script>
+    <script src="/static/js/qr-scanner.js" defer></script>
     <script src="/static/js/neardrop-p2p.js" defer></script>
 </body>
 </html>

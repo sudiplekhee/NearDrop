@@ -70,7 +70,11 @@ async def delete_session(session_id: str):
 
 
 @router.get("/{session_id}/qr")
-async def session_qr(session_id: str, base_url: str = Query(..., max_length=500)):
+async def session_qr(
+    session_id: str,
+    base_url: str = Query(..., max_length=500),
+    receiver_path: str = Query(default="/receive", max_length=100),
+):
     session = sessions.get(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Session not found or expired")
@@ -80,7 +84,12 @@ async def session_qr(session_id: str, base_url: str = Query(..., max_length=500)
         from qrcode.image.svg import SvgImage
 
         qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M)
-        qr.add_data(f"{base_url.rstrip('/')}/receive?session={session_id}&token={session['pairing_token']}")
+        if not receiver_path.startswith("/"):
+            receiver_path = f"/{receiver_path}"
+        qr.add_data(
+            f"{base_url.rstrip('/')}{receiver_path}"
+            f"?session={session_id}&token={session['pairing_token']}"
+        )
         qr.make(fit=True)
         image = qr.make_image(image_factory=SvgImage)
     except (ImportError, Exception) as exc:
