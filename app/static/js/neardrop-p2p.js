@@ -13,6 +13,33 @@
     let joining = false;
     let joinedSessionId = null;
 
+    function inferredDeviceName() {
+        const ua = navigator.userAgent;
+        const platform = navigator.platform || "";
+        let type = "Unknown Device";
+        if (/iPhone/i.test(ua)) type = "iPhone";
+        else if (/iPad/i.test(ua)) type = "iPad";
+        else if (/Android/i.test(ua)) type = "Android Phone";
+        else if (/Macintosh/i.test(platform)) type = "Mac";
+        else if (/Windows/i.test(platform)) type = "Windows Device";
+        let browser = "";
+        if (/Edg\//.test(ua)) browser = "Edge";
+        else if (/CriOS\//.test(ua) || /Chrome\//.test(ua)) browser = "Chrome";
+        else if (/FxiOS\//.test(ua) || /Firefox\//.test(ua)) browser = "Firefox";
+        else if (/Safari\//.test(ua)) browser = "Safari";
+        return browser ? `${type} · ${browser}` : type;
+    }
+
+    const deviceInput = document.querySelector("#device-name");
+    if (deviceInput) {
+        const saved = localStorage.getItem("neardrop-device-name");
+        deviceInput.value = saved || inferredDeviceName();
+        deviceInput.addEventListener("change", () => {
+            const name = deviceInput.value.trim();
+            if (name) localStorage.setItem("neardrop-device-name", name);
+        });
+    }
+
     async function loadIceServers() {
         const response = await fetch("/api/webrtc-config");
         if (!response.ok) throw new Error("Unable to load WebRTC configuration");
@@ -245,12 +272,23 @@
                         download.textContent = `Download ${file.name}`;
                         download.href = URL.createObjectURL(receivedFile);
                         download.download = file.name;
+                        download.dataset.neardropDownload = "true";
                         document.querySelector("#receiver-progress").append(document.createElement("br"), download);
                     }
                     return;
                 }
                 if (message.type === "transfer-end") {
-                    document.querySelector("#receiver-progress").textContent = "Transfer complete";
+                    const progress = document.querySelector("#receiver-progress");
+                    progress.append(document.createElement("br"));
+                    const downloadAll = document.createElement("button");
+                    downloadAll.type = "button";
+                    downloadAll.className = "button primary-button";
+                    downloadAll.textContent = "Download All";
+                    downloadAll.addEventListener("click", () => {
+                        progress.querySelectorAll("[data-neardrop-download]")
+                            .forEach(link => link.click());
+                    });
+                    progress.append(downloadAll);
                     return;
                 }
             } else if (receiving) {
@@ -273,10 +311,20 @@
 
     function signalSocket(role, token) {
         socket = new WebSocket(wsUrl(session.id, role, token));
-        socket.onopen = () => {};
+        socket.onopen = () => {
+            if (role === "sender") {
+                sendFileManifest();
+            }
+        };
         socket.onmessage = async event => {
             const message = JSON.parse(event.data);
-            if (message.type === "offer") {
+            if (message.type === "peer-status" && role === "sender" && message.role === "receiver" && message.connected) {
+                sendFileManifest();
+                const panel = document.querySelector("#transfer-panel");
+                if (panel) panel.hidden = false;
+            } else if (message.type === "file-manifest" && role === "receiver") {
+                renderAvailableFiles(message.payload || []);
+            } else if (message.type === "offer") {
                 peerConnection = peerConnection || createPeerConnection();
                 await peerConnection.setRemoteDescription(message.payload);
                 const answer = await peerConnection.createAnswer();
@@ -286,6 +334,16 @@
                 await peerConnection?.setRemoteDescription(message.payload);
             } else if (message.type === "ice-candidate") {
                 await peerConnection?.addIceCandidate(message.payload);
+            } else if (message.type === "transfer-request" && isSender) {
+                const sessionResponse = await fetch(`/api/sessions/${encodeURIComponent(session.id)}`);
+                if (sessionResponse.ok) {
+                    session = await sessionResponse.json();
+                }
+                const request = document.querySelector("#receiver-request");
+                if (request) request.hidden = false;
+                document.querySelector("#receiver-request-name").textContent =
+                    `${session.receiver_name || "Receiver"} wants to connect`;
+                document.querySelector("#connection-status").textContent = "Connection requested";
             } else if (message.type === "transfer-approved" && isSender) {
                 peerConnection = createPeerConnection();
                 dataChannel = peerConnection.createDataChannel("neardrop-files", {
@@ -310,6 +368,39 @@
         return socket;
     }
 
+    function sendFileManifest() {
+        if (!socket || socket.readyState !== WebSocket.OPEN || !isSender) return;
+        const files = (window.NearDropSelectedFiles || []).map(file => ({
+            name: file.name,
+            size: file.size,
+            type: file.type || "application/octet-stream",
+        }));
+        socket.send(JSON.stringify({ type: "file-manifest", payload: files }));
+    }
+
+    function formatBytes(bytes) {
+        if (!bytes) return "0 B";
+        const units = ["B", "KB", "MB", "GB"];
+        const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+        return `${(bytes / (1024 ** index)).toFixed(index === 0 ? 0 : 1)} ${units[index]}`;
+    }
+
+    function renderAvailableFiles(files) {
+        const container = document.querySelector("#available-files");
+        if (!container) return;
+        container.replaceChildren();
+        const total = files.reduce((sum, file) => sum + (file.size || 0), 0);
+        const heading = document.createElement("strong");
+        heading.textContent = `Available files · ${formatBytes(total)} total`;
+        container.append(heading);
+        files.forEach(file => {
+            const row = document.createElement("div");
+            row.className = "incoming-file";
+            row.textContent = `${file.name} — ${formatBytes(file.size)} — ${file.type || "File"}`;
+            container.append(row);
+        });
+    }
+
     function configureSenderDataChannel(channel) {
         channel.onclose = () => {
             const status = document.querySelector("#connection-status");
@@ -330,6 +421,9 @@
             const created = await response.json();
             session = created.session;
             roleToken = created.pairing_token;
+            document.querySelector("#connection-code").textContent = session.connection_code;
+            document.querySelector("#session-expiry").textContent =
+                `Expires ${new Date(session.expires_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
             const pairingLink = `${location.origin}/receive?session=${encodeURIComponent(session.id)}&token=${encodeURIComponent(roleToken)}`;
             document.querySelector("#pairing-panel").hidden = false;
             document.querySelector("#pairing-status").textContent = "Waiting for receiver approval";
@@ -350,8 +444,27 @@
         if (joining || joinedSessionId) return;
         try {
             await loadIceServers();
+            const cleanCode = code.trim().toUpperCase();
+            const isConnectionCode = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/.test(cleanCode);
             let sessionId = code;
             let token = "";
+            if (isConnectionCode) {
+                joining = true;
+                const receiverName = deviceInput?.value.trim() || "Receiver";
+                const response = await fetch("/api/sessions/join-by-code", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ connection_code: cleanCode, receiver_name: receiverName }),
+                });
+                if (!response.ok) throw new Error("Invalid, expired, or already-used connection code");
+                session = await response.json();
+                joinedSessionId = session.id;
+                roleToken = session.receiver_token;
+                document.querySelector("#incoming").hidden = false;
+                document.querySelector("#sender-name").textContent = session.sender_name || "Sender";
+                signalSocket("receiver", roleToken);
+                return;
+            }
             try {
                 const url = new URL(code, location.origin);
                 sessionId = url.searchParams.get("session") || "";
@@ -377,7 +490,7 @@
             if (!sessionId || !token) throw new Error("Pairing link or session code is missing");
             joining = true;
 
-            const receiverName = document.querySelector("#device-name")?.value.trim() || "Receiver";
+            const receiverName = deviceInput?.value.trim() || "Receiver";
             const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/join`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -399,15 +512,9 @@
 
     document.querySelector("#accept-transfer")?.addEventListener("click", async () => {
         if (!session) return;
-        const response = await fetch(`/api/sessions/${encodeURIComponent(session.id)}/approve`, { method: "POST" });
-        if (!response.ok) {
-            window.alert("Unable to approve transfer");
-            return;
-        }
-        socket.send(JSON.stringify({ type: "transfer-approved", payload: {} }));
-        peerConnection = createPeerConnection();
-        document.querySelector("#incoming").hidden = true;
+        socket.send(JSON.stringify({ type: "transfer-request", payload: {} }));
         document.querySelector("#receiver-transfer-panel").hidden = false;
+        document.querySelector("#receiver-status").textContent = "Waiting for sender approval";
     });
 
     document.querySelector("#reject-transfer")?.addEventListener("click", async () => {
@@ -415,6 +522,26 @@
         await fetch(`/api/sessions/${encodeURIComponent(session.id)}/reject`, { method: "POST" });
         socket.send(JSON.stringify({ type: "transfer-rejected", payload: {} }));
         document.querySelector("#incoming").hidden = true;
+    });
+
+    document.querySelector("#sender-approve")?.addEventListener("click", async () => {
+        if (!session) return;
+        const response = await fetch(`/api/sessions/${encodeURIComponent(session.id)}/approve`, { method: "POST" });
+        if (!response.ok) {
+            window.alert("Unable to approve transfer");
+            return;
+        }
+        socket.send(JSON.stringify({ type: "transfer-approved", payload: {} }));
+        document.querySelector("#receiver-request").hidden = true;
+        document.querySelector("#connection-status").textContent = "Approved · Connecting";
+    });
+
+    document.querySelector("#sender-reject")?.addEventListener("click", async () => {
+        if (!session) return;
+        await fetch(`/api/sessions/${encodeURIComponent(session.id)}/reject`, { method: "POST" });
+        socket.send(JSON.stringify({ type: "transfer-rejected", payload: {} }));
+        document.querySelector("#receiver-request").hidden = true;
+        document.querySelector("#connection-status").textContent = "Receiver rejected";
     });
 
     const url = new URL(location.href);

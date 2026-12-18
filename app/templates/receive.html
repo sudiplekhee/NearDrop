@@ -30,11 +30,11 @@
             </div>
 
             <div class="pair-card">
-                <label for="session-code">Session code</label>
+                <label for="session-code">Connection code or pairing link</label>
                 <div class="pair-entry">
-                    <input id="session-code" maxlength="64" autocomplete="off"
-                           placeholder="Paste pairing link or session ID + token">
-                    <button class="button primary-button" id="join-session" type="button">Join</button>
+                    <input id="session-code" maxlength="128" autocomplete="off"
+                           placeholder="Enter 8-character connection code">
+                    <button class="button primary-button" id="join-session" type="button">Connect</button>
                 </div>
                 <button class="button primary-button scan-trigger" id="open-qr-scanner" type="button">
                     Scan QR Code
@@ -66,9 +66,11 @@
             <section class="incoming" id="incoming" hidden>
                 <p class="eyebrow">Incoming request</p>
                 <h2 id="sender-name">Waiting for sender</h2>
+                <div id="available-files" class="incoming-files"></div>
                 <div class="incoming-actions">
-                    <button class="button accept" id="accept-transfer" type="button">Accept</button>
+                    <button class="button accept" id="accept-transfer" type="button">Accept Transfer</button>
                     <button class="button reject" id="reject-transfer" type="button">Reject</button>
+                    <button class="button ghost" id="disconnect-transfer" type="button">Disconnect</button>
                 </div>
             </section>
             <section class="transfer-panel" id="receiver-transfer-panel" hidden>

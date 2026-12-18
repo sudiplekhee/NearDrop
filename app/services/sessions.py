@@ -10,6 +10,11 @@ class SessionStore:
         self._lock = threading.Lock()
 
     @staticmethod
+    def _connection_code() -> str:
+        alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        return "".join(secrets.choice(alphabet) for _ in range(8))
+
+    @staticmethod
     def _now() -> datetime:
         return datetime.now(timezone.utc)
 
@@ -18,11 +23,15 @@ class SessionStore:
         pairing_token = secrets.token_urlsafe(32)
         with self._lock:
             self._purge_expired()
+            connection_code = self._connection_code()
+            while any(session["connection_code"] == connection_code for session in self._sessions.values()):
+                connection_code = self._connection_code()
             session = {
                 "id": session_id,
                 "pairing_token": pairing_token,
                 "sender_token": pairing_token,
                 "receiver_token": None,
+                "connection_code": connection_code,
                 "sender_name": sender_name.strip()[:40] or "Sender",
                 "receiver_name": None,
                 "status": "waiting",
@@ -42,10 +51,40 @@ class SessionStore:
         with self._lock:
             self._purge_expired()
             session = self._sessions.get(session_id)
-            if not session or not secrets.compare_digest(session["pairing_token"], pairing_token):
+            if (
+                not session
+                or session["receiver_token"] is not None
+                or not secrets.compare_digest(session["pairing_token"], pairing_token)
+            ):
                 return None
-            session["pairing_token"] = secrets.token_urlsafe(32)
-            session["receiver_token"] = session["pairing_token"]
+            session["receiver_token"] = secrets.token_urlsafe(32)
+            session["receiver_name"] = receiver_name.strip()[:40] or "Receiver"
+            session["status"] = "approval_required"
+            return self.public(session)
+
+    def find_by_code(self, connection_code: str) -> Optional[dict]:
+        connection_code = connection_code.strip().upper()
+        with self._lock:
+            self._purge_expired()
+            for session in self._sessions.values():
+                if secrets.compare_digest(session["connection_code"], connection_code):
+                    return dict(session)
+            return None
+
+    def join_by_code(self, connection_code: str, receiver_name: str) -> Optional[dict]:
+        with self._lock:
+            self._purge_expired()
+            session = next(
+                (
+                    item
+                    for item in self._sessions.values()
+                    if secrets.compare_digest(item["connection_code"], connection_code.strip().upper())
+                ),
+                None,
+            )
+            if not session or session["receiver_token"] is not None:
+                return None
+            session["receiver_token"] = secrets.token_urlsafe(32)
             session["receiver_name"] = receiver_name.strip()[:40] or "Receiver"
             session["status"] = "approval_required"
             return self.public(session)
@@ -73,6 +112,7 @@ class SessionStore:
     def public(self, session: dict) -> dict:
         return {
             "id": session["id"],
+            "connection_code": session["connection_code"],
             "sender_name": session["sender_name"],
             "receiver_name": session["receiver_name"],
             "status": session["status"],

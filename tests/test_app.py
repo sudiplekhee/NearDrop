@@ -75,6 +75,35 @@ def test_invalid_pairing_token():
     assert joined.status_code == 403
 
 
+def test_join_by_connection_code():
+    created = client.post("/api/sessions", json={"sender_name": "Windows"})
+    payload = created.json()
+    code = payload["session"]["connection_code"]
+
+    joined = client.post(
+        "/api/sessions/join-by-code",
+        json={"connection_code": code, "receiver_name": "iPhone"},
+    )
+    assert joined.status_code == 200
+    assert joined.json()["receiver_name"] == "iPhone"
+    assert joined.json()["receiver_token"]
+
+
+def test_connection_code_is_one_time():
+    created = client.post("/api/sessions", json={"sender_name": "Windows"})
+    code = created.json()["session"]["connection_code"]
+    first = client.post(
+        "/api/sessions/join-by-code",
+        json={"connection_code": code, "receiver_name": "iPhone"},
+    )
+    second = client.post(
+        "/api/sessions/join-by-code",
+        json={"connection_code": code, "receiver_name": "Second Phone"},
+    )
+    assert first.status_code == 200
+    assert second.status_code == 403
+
+
 def test_session_qr():
     created = client.post("/api/sessions", json={"sender_name": "Windows"})
     session_id = created.json()["session"]["id"]

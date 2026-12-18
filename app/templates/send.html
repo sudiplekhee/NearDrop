@@ -54,6 +54,11 @@
                     <p class="eyebrow">Pairing</p>
                     <h2>Scan this code</h2>
                     <p id="pairing-status" role="status">Creating session…</p>
+                    <div class="connection-code">
+                        <span>Connection code</span>
+                        <strong id="connection-code">—</strong>
+                    </div>
+                    <p id="session-expiry"></p>
                     <a id="pairing-link" href="#" target="_blank" rel="noopener">Open receiver link</a>
                 </div>
                 <img id="pairing-qr" alt="NearDrop pairing QR code">
@@ -61,6 +66,13 @@
             <section class="transfer-panel" id="transfer-panel" hidden>
                 <p class="eyebrow">Connection</p>
                 <h2 id="connection-status">Waiting for receiver</h2>
+                <div id="receiver-request" hidden>
+                    <strong id="receiver-request-name"></strong>
+                    <div class="incoming-actions">
+                        <button class="button accept" id="sender-approve" type="button">Approve</button>
+                        <button class="button reject" id="sender-reject" type="button">Reject</button>
+                    </div>
+                </div>
                 <div id="transfer-progress" aria-live="polite"></div>
             </section>
         </section>

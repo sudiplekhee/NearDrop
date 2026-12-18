@@ -1,4 +1,7 @@
-from fastapi import APIRouter, HTTPException, Query
+import time
+from collections import defaultdict
+
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
@@ -6,6 +9,16 @@ from app.services.sessions import sessions
 
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
+_code_attempts: dict[str, list[float]] = defaultdict(list)
+
+
+def _check_code_attempt_limit(client_ip: str) -> None:
+    now = time.monotonic()
+    attempts = [attempt for attempt in _code_attempts[client_ip] if now - attempt < 60]
+    if len(attempts) >= 10:
+        raise HTTPException(status_code=429, detail="Too many connection-code attempts")
+    attempts.append(now)
+    _code_attempts[client_ip] = attempts
 
 
 class CreateSessionRequest(BaseModel):
@@ -15,6 +28,11 @@ class CreateSessionRequest(BaseModel):
 
 class JoinSessionRequest(BaseModel):
     pairing_token: str = Field(min_length=32, max_length=128)
+    receiver_name: str = Field(default="Receiver", min_length=1, max_length=40)
+
+
+class JoinByCodeRequest(BaseModel):
+    connection_code: str = Field(min_length=8, max_length=8)
     receiver_name: str = Field(default="Receiver", min_length=1, max_length=40)
 
 
@@ -44,6 +62,17 @@ async def join_session(session_id: str, payload: JoinSessionRequest):
     if not session:
         raise HTTPException(status_code=403, detail="Invalid pairing token or session")
     stored = sessions.get(session_id)
+    return {**session, "receiver_token": stored["receiver_token"]}
+
+
+@router.post("/join-by-code")
+async def join_by_code(payload: JoinByCodeRequest, request: Request):
+    client_ip = request.client.host if request.client else "unknown"
+    _check_code_attempt_limit(client_ip)
+    session = sessions.join_by_code(payload.connection_code, payload.receiver_name)
+    if not session:
+        raise HTTPException(status_code=403, detail="Invalid, expired, or already-used connection code")
+    stored = sessions.get(session["id"])
     return {**session, "receiver_token": stored["receiver_token"]}
 
 

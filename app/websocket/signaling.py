@@ -60,6 +60,7 @@ async def signaling(websocket: WebSocket, session_id: str, role: str, token: str
                 "transfer-request",
                 "transfer-approved",
                 "transfer-rejected",
+                "file-manifest",
             }:
                 await websocket.send_json({"type": "error", "message": "Unsupported signaling message"})
                 continue
